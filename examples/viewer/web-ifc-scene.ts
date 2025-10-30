@@ -1,5 +1,6 @@
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
 import * as THREE from "three";
+import { ARButton } from 'three/examples/jsm/webxr/ARButton.js';
 
 let scene;
 let camera;
@@ -9,22 +10,27 @@ let controls;
 function Init3DView() {
     scene =  new THREE.Scene();
     renderer =  new THREE.WebGLRenderer({ antialias: true });
+    renderer.xr.enabled = true;
     let obj = document.getElementById("3dcontainer") as any;
     obj.appendChild(renderer.domElement);
+
+    const arButton = ARButton.createButton(renderer);
+    const arButtonContainer = document.getElementById("ar-button-container");
+    arButtonContainer.appendChild(arButton);
+
     camera =  new THREE.PerspectiveCamera(45,obj.clientWidth / obj.clientHeight,0.1,1000);;
-  renderer.setSize( obj.clientWidth - 20, obj.clientHeight - 20);
-  window.addEventListener('resize', onWindowResize, false );
+    renderer.setSize( obj.clientWidth - 20, obj.clientHeight - 20);
+    window.addEventListener('resize', onWindowResize, false );
 
-  controls = new OrbitControls(camera, renderer.domElement);
+    controls = new OrbitControls(camera, renderer.domElement);
 
+    scene.background = new THREE.Color(0x8cc7de);
 
-  scene.background = new THREE.Color(0x8cc7de);
+    InitBasicScene();
 
-  InitBasicScene();
+    camera.position.z = 5;
 
-  camera.position.z = 5;
-
-  AnimationLoop();
+    AnimationLoop();
 }
 
 export function InitBasicScene()
@@ -52,7 +58,10 @@ function onWindowResize(){
 }
 
 function AnimationLoop() {
-  requestAnimationFrame(AnimationLoop);
+  renderer.setAnimationLoop(render);
+}
+
+function render() {
   controls.update();
   renderer.render(scene, camera);
 }

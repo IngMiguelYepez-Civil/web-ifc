@@ -2,6 +2,9 @@ import { IfcAPI, ms } from '../../dist/web-ifc-api';
 import { IfcThree } from './web-ifc-three';
 import { Init3DView, InitBasicScene, scene } from './web-ifc-scene';
 import * as Monaco from 'monaco-editor';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as ts_decl from "./ts_src";
 import * as ts from "typescript";
 import { exampleCode } from './example';
@@ -125,27 +128,51 @@ async function fileInputChanged() {
   let fileInput = <HTMLInputElement>document.getElementById('finput');
   if (fileInput.files.length == 0) return console.log('No files selected!');
   const file = fileInput.files[0];
-  const reader = getFileReader(fileInput);
-  reader.readAsArrayBuffer(file);
-}
+  const extension = file.name.split('.').pop().toLowerCase();
 
-function getFileReader(fileInput: HTMLInputElement){
-  var reader = new FileReader();
-  reader.onload = () => {
-    const data = getData(reader);
-    LoadModel(data);
+  if (extension === 'ifc') {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const data = new Uint8Array(reader.result as ArrayBuffer);
+      LoadModel(data);
+      fileInput.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const url = URL.createObjectURL(file);
+    loadThreeModel(url, extension);
     fileInput.value = '';
-  };
-  return reader;
+  }
 }
 
-function getData(reader : FileReader){
-  const startRead = ms();
-  //@ts-ignore
-  const data = new Uint8Array(reader.result);
-  const readTime = ms() - startRead;
-  console.log(`Reading took ${readTime} ms`);
-  return data;
+function loadThreeModel(url: string, extension: string) {
+  scene.clear();
+  InitBasicScene();
+
+  let loader;
+  switch (extension) {
+    case 'obj':
+      loader = new OBJLoader();
+      break;
+    case 'fbx':
+      loader = new FBXLoader();
+      break;
+    case 'glb':
+    case 'gltf':
+      loader = new GLTFLoader();
+      break;
+    default:
+      console.error('Unsupported file type');
+      return;
+  }
+
+  loader.load(url, (model: any) => {
+    scene.add(model.scene || model);
+  },
+  undefined,
+  (error: any) => {
+    console.error(error);
+  });
 }
 
 async function LoadModel(data: Uint8Array) {
